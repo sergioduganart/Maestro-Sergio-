@@ -1,0 +1,545 @@
+import { useState, useRef, useEffect } from "react";
+
+// ─── TEMAS Y NIVELES ─────────────────────────────────────────────────────────
+const TOPICS = [
+  { id: "fundamentos", icon: "✏️", label: "Fundamentos del dibujo" },
+  { id: "perspectiva", icon: "📐", label: "Perspectiva y espacio" },
+  { id: "anatomia",   icon: "🫀", label: "Anatomía y figura humana" },
+  { id: "color",      icon: "🎨", label: "Teoría del color" },
+  { id: "luz",        icon: "💡", label: "Luz y sombra" },
+  { id: "textura",    icon: "🪨", label: "Texturas y materiales" },
+  { id: "estilo",     icon: "🖼️", label: "Estilos pictóricos" },
+  { id: "composicion",icon: "⚖️", label: "Composición visual" },
+];
+const LEVELS = ["Principiante", "Intermedio", "Avanzado"];
+
+// ─── MAPA DE OBRAS ────────────────────────────────────────────────────────────
+// src: URL directa de Wikimedia Commons (img tag, sin fetch)
+// page: enlace al artículo de Wikipedia
+const ARTWORKS = [
+  {
+    keys: ["chiaroscuro","caravaggio","baroque light","dramatic shadow","tenebrism","claro oscuro","claroscuro"],
+    title: "La Vocación de San Mateo – Caravaggio",
+    src: "https://upload.wikimedia.org/wikipedia/commons/thumb/4/48/The_Calling_of_Saint_Matthew-Caravaggo_%281599-1600%29.jpg/800px-The_Calling_of_Saint_Matthew-Caravaggo_%281599-1600%29.jpg",
+    page: "https://en.wikipedia.org/wiki/The_Calling_of_Saint_Matthew_(Caravaggio)",
+  },
+  {
+    keys: ["rembrandt","night watch","dutch golden","golden age"],
+    title: "La Ronda de Noche – Rembrandt",
+    src: "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5a/The_Night_Watch_-_HD.jpg/800px-The_Night_Watch_-_HD.jpg",
+    page: "https://en.wikipedia.org/wiki/The_Night_Watch",
+  },
+  {
+    keys: ["vitruvian","vitruvio","anatomy proportion","figure anatomy","human figure","canon","figura humana","proporcion"],
+    title: "El Hombre de Vitruvio – Leonardo da Vinci",
+    src: "https://upload.wikimedia.org/wikipedia/commons/thumb/2/22/Da_Vinci_Vitruve_Luc_Viatour.jpg/400px-Da_Vinci_Vitruve_Luc_Viatour.jpg",
+    page: "https://en.wikipedia.org/wiki/Vitruvian_Man",
+  },
+  {
+    keys: ["school of athens","escuela atenas","raphael","renaissance space","renaissance fresco"],
+    title: "La Escuela de Atenas – Rafael",
+    src: "https://upload.wikimedia.org/wikipedia/commons/thumb/4/49/%22The_School_of_Athens%22_by_Raffaello_Sanzio_da_Urbino.jpg/800px-%22The_School_of_Athens%22_by_Raffaello_Sanzio_da_Urbino.jpg",
+    page: "https://en.wikipedia.org/wiki/The_School_of_Athens",
+  },
+  {
+    keys: ["starry night","noche estrellada","van gogh","post impressionism","expressive brushwork","brushstroke"],
+    title: "La Noche Estrellada – Van Gogh",
+    src: "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ea/Van_Gogh_-_Starry_Night_-_Google_Art_Project.jpg/800px-Van_Gogh_-_Starry_Night_-_Google_Art_Project.jpg",
+    page: "https://en.wikipedia.org/wiki/The_Starry_Night",
+  },
+  {
+    keys: ["girl pearl","chica perla","vermeer","dutch interior","dutch light"],
+    title: "La Joven de la Perla – Vermeer",
+    src: "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0f/1665_Girl_with_a_Pearl_Earring.jpg/400px-1665_Girl_with_a_Pearl_Earring.jpg",
+    page: "https://en.wikipedia.org/wiki/Girl_with_a_Pearl_Earring",
+  },
+  {
+    keys: ["water lilies","nenúfares","monet","impressionism color","plein air","impressionism"],
+    title: "Nenúfares – Monet",
+    src: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/aa/Claude_Monet_-_Water_Lilies_-_1906%2C_Ryerson.jpg/800px-Claude_Monet_-_Water_Lilies_-_1906%2C_Ryerson.jpg",
+    page: "https://en.wikipedia.org/wiki/Water_Lilies_(Monet_series)",
+  },
+  {
+    keys: ["color wheel","rueda de color","color theory","teoría del color","hue saturation","complementary color","primary color"],
+    title: "Círculo Cromático",
+    src: "https://upload.wikimedia.org/wikipedia/commons/thumb/3/38/BYR_color_wheel.svg/600px-BYR_color_wheel.svg.png",
+    page: "https://en.wikipedia.org/wiki/Color_wheel",
+  },
+  {
+    keys: ["hatching","cross hatching","crosshatch","melencolia","durer","dürer","engraving","grabado","trama"],
+    title: "Melencolia I – Alberto Durero",
+    src: "https://upload.wikimedia.org/wikipedia/commons/thumb/1/14/D%C3%BCrer_Melancholia_I.jpg/600px-D%C3%BCrer_Melancholia_I.jpg",
+    page: "https://en.wikipedia.org/wiki/Melencolia_I",
+  },
+  {
+    keys: ["sistine","sixtina","michelangelo","creation adam","creación adán","fresco ceiling"],
+    title: "La Creación de Adán – Miguel Ángel",
+    src: "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5b/Michelangelo_-_Creation_of_Adam_%28cropped%29.jpg/800px-Michelangelo_-_Creation_of_Adam_%28cropped%29.jpg",
+    page: "https://en.wikipedia.org/wiki/The_Creation_of_Adam",
+  },
+  {
+    keys: ["guernica","picasso","cubism","cubismo","geometric figure"],
+    title: "Guernica – Picasso",
+    src: "https://upload.wikimedia.org/wikipedia/en/7/74/PicassoGuernica.jpg",
+    page: "https://en.wikipedia.org/wiki/Guernica_(Picasso)",
+  },
+  {
+    keys: ["kiss klimt","klimt","beso klimt","vienna secession","art nouveau","gold leaf"],
+    title: "El Beso – Klimt",
+    src: "https://upload.wikimedia.org/wikipedia/commons/thumb/4/40/The_Kiss_-_Gustav_Klimt_-_Google_Cultural_Institute.jpg/600px-The_Kiss_-_Gustav_Klimt_-_Google_Cultural_Institute.jpg",
+    page: "https://en.wikipedia.org/wiki/The_Kiss_(Klimt)",
+  },
+  {
+    keys: ["sunflowers","girasoles","thick impasto","yellow painting"],
+    title: "Los Girasoles – Van Gogh",
+    src: "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b4/Sunflowers_with_reference.jpg/600px-Sunflowers_with_reference.jpg",
+    page: "https://en.wikipedia.org/wiki/Sunflowers_(Van_Gogh_series)",
+  },
+  {
+    keys: ["liberty","libertad","delacroix","romantic allegory","romanticismo"],
+    title: "La Libertad Guiando al Pueblo – Delacroix",
+    src: "https://upload.wikimedia.org/wikipedia/commons/thumb/5/52/Eug%C3%A8ne_Delacroix_-_La_libert%C3%A9_guidant_le_peuple.jpg/600px-Eug%C3%A8ne_Delacroix_-_La_libert%C3%A9_guidant_le_peuple.jpg",
+    page: "https://en.wikipedia.org/wiki/Liberty_Leading_the_People",
+  },
+  {
+    keys: ["persistence memory","memoria persistente","dali","surrealism","surrealismo","dreamlike"],
+    title: "La Persistencia de la Memoria – Dalí",
+    src: "https://upload.wikimedia.org/wikipedia/en/d/dd/The_Persistence_of_Memory.jpg",
+    page: "https://en.wikipedia.org/wiki/The_Persistence_of_Memory",
+  },
+  {
+    keys: ["great wave","ola gigante","hokusai","woodblock","japanese","ukiyo","grabado japonés"],
+    title: "La Gran Ola de Kanagawa – Hokusai",
+    src: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a5/Tsunami_by_hokusai_19th_century.jpg/800px-Tsunami_by_hokusai_19th_century.jpg",
+    page: "https://en.wikipedia.org/wiki/The_Great_Wave_off_Kanagawa",
+  },
+  {
+    keys: ["still life","bodegon","bodegón","natura morta","naturaleza muerta","chardin"],
+    title: "Bodegón – naturaleza muerta",
+    src: "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b4/Jean_Baptiste_Sim%C3%A9on_Chardin_025.jpg/800px-Jean_Baptiste_Sim%C3%A9on_Chardin_025.jpg",
+    page: "https://en.wikipedia.org/wiki/Still_life",
+  },
+  {
+    keys: ["perspective diagram","vanishing point","one point perspective","two point perspective","perspectiva lineal","punto de fuga"],
+    title: "Perspectiva lineal – punto de fuga",
+    src: "https://upload.wikimedia.org/wikipedia/commons/thumb/6/61/Perspectiva-1.svg/800px-Perspectiva-1.svg.png",
+    page: "https://en.wikipedia.org/wiki/Perspective_(graphical)",
+  },
+  {
+    keys: ["watercolor","acuarela","wet on wet","wash painting","pintura acuarela"],
+    title: "Técnica de acuarela",
+    src: "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8a/Watercolor_by_Winslow_Homer.jpg/800px-Watercolor_by_Winslow_Homer.jpg",
+    page: "https://en.wikipedia.org/wiki/Watercolor_painting",
+  },
+  {
+    keys: ["gestalt","figure ground","figura fondo","visual perception","percepción visual","proximity","similarity"],
+    title: "Psicología Gestalt – percepción visual",
+    src: "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e7/Kanizsa_triangle.svg/600px-Kanizsa_triangle.svg.png",
+    page: "https://en.wikipedia.org/wiki/Gestalt_psychology",
+  },
+  {
+    keys: ["composition","composición","rule of thirds","tercio","golden ratio","proporción áurea","visual balance"],
+    title: "Composición visual",
+    src: "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4e/Sunflower_from_Silesia2.jpg/800px-Sunflower_from_Silesia2.jpg",
+    page: "https://en.wikipedia.org/wiki/Composition_(visual_arts)",
+  },
+  {
+    keys: ["oil painting","pintura al óleo","glazing","impasto","alla prima","óleo"],
+    title: "Técnica del óleo",
+    src: "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ec/Mona_Lisa%2C_by_Leonardo_da_Vinci%2C_from_C2RMF_retouched.jpg/400px-Mona_Lisa%2C_by_Leonardo_da_Vinci%2C_from_C2RMF_retouched.jpg",
+    page: "https://en.wikipedia.org/wiki/Oil_painting",
+  },
+  {
+    keys: ["charcoal","carboncillo","carbon sketch","gesture drawing","dibujo gestual","boceto"],
+    title: "Dibujo con carboncillo",
+    src: "https://upload.wikimedia.org/wikipedia/commons/thumb/4/43/Rodin_drawing.jpg/600px-Rodin_drawing.jpg",
+    page: "https://en.wikipedia.org/wiki/Charcoal_(art)",
+  },
+  {
+    keys: ["figure drawing","life drawing","dibujo figura","desnudo artístico","human body drawing"],
+    title: "Dibujo de figura humana",
+    src: "https://upload.wikimedia.org/wikipedia/commons/thumb/0/07/Standing_female_figure%2C_by_Leonardo.jpg/400px-Standing_female_figure%2C_by_Leonardo.jpg",
+    page: "https://en.wikipedia.org/wiki/Life_drawing",
+  },
+  {
+    keys: ["velazquez","velázquez","las meninas","spanish baroque"],
+    title: "Las Meninas – Velázquez",
+    src: "https://upload.wikimedia.org/wikipedia/commons/thumb/9/99/Las_Meninas_01.jpg/600px-Las_Meninas_01.jpg",
+    page: "https://en.wikipedia.org/wiki/Las_Meninas",
+  },
+  {
+    keys: ["goya","saturn","saturno","black paintings","pinturas negras"],
+    title: "Saturno devorando a su hijo – Goya",
+    src: "https://upload.wikimedia.org/wikipedia/commons/thumb/8/82/Francisco_de_Goya%2C_Saturno_devorando_a_su_hijo_%281819-1823%29.jpg/500px-Francisco_de_Goya%2C_Saturno_devorando_a_su_hijo_%281819-1823%29.jpg",
+    page: "https://en.wikipedia.org/wiki/Saturn_Devouring_His_Son",
+  },
+];
+
+function pickArtwork(query) {
+  const q = (query || "").toLowerCase();
+  for (const art of ARTWORKS) {
+    if (art.keys.some(k => q.includes(k))) return art;
+  }
+  return null;
+}
+
+// ─── ARTISTAS PARA LINKS ───────────────────────────────────────────────────────
+const ARTISTS = [
+  "Rembrandt","Caravaggio","Vermeer","Turner","Monet","Van Gogh","Leonardo",
+  "Rafael","Raphael","Michelangelo","Miguel Ángel","Durero","Dürer",
+  "Velázquez","Goya","Cézanne","Degas","Renoir","Manet","Klimt","Schiele",
+  "Mondrian","Picasso","Matisse","Dalí","Hopper","Sargent","Zorn","Ingres",
+  "Delacroix","Courbet","Constable","Friedrich","Rubens","Tiziano","Titian",
+  "Botticelli","Giotto","Poussin","Chardin","Watteau","Géricault","Millet",
+  "Whistler","Mucha","Seurat","Hokusai","Cassatt","Sorolla",
+];
+
+function splitByArtists(text) {
+  // Returns array of {text, artist?}
+  const result = [];
+  let remaining = text;
+  while (remaining.length > 0) {
+    let bestIdx = -1, bestArtist = null;
+    for (const artist of ARTISTS) {
+      const idx = remaining.toLowerCase().indexOf(artist.toLowerCase());
+      if (idx !== -1 && (bestIdx === -1 || idx < bestIdx ||
+          (idx === bestIdx && artist.length > (bestArtist?.length || 0)))) {
+        bestIdx = idx; bestArtist = artist;
+      }
+    }
+    if (bestIdx === -1) { result.push({ text: remaining }); break; }
+    if (bestIdx > 0) result.push({ text: remaining.slice(0, bestIdx) });
+    result.push({ text: remaining.slice(bestIdx, bestIdx + bestArtist.length), artist: bestArtist });
+    remaining = remaining.slice(bestIdx + bestArtist.length);
+  }
+  return result;
+}
+
+function renderSegment(text, isArtist, key) {
+  const inner = isArtist
+    ? <a key={key}
+         href={`https://artsandculture.google.com/search?q=${encodeURIComponent(text)}`}
+         target="_blank" rel="noopener noreferrer"
+         style={{ color: "#f0a050", textDecoration: "underline",
+           textDecorationStyle: "dotted", fontWeight: "bold" }}>
+        {text} ↗
+      </a>
+    : text;
+  return inner;
+}
+
+function parseLine(text) {
+  // Tokenize by **bold** first, then scan each token for artist names
+  const tokens = [];
+  const boldRx = /\*\*(.+?)\*\*/g;
+  let last = 0, m;
+  while ((m = boldRx.exec(text)) !== null) {
+    if (m.index > last) tokens.push({ isBold: false, text: text.slice(last, m.index) });
+    tokens.push({ isBold: true, text: m[1] });
+    last = m.index + m[0].length;
+  }
+  if (last < text.length) tokens.push({ isBold: false, text: text.slice(last) });
+
+  return tokens.map((tok, ti) => {
+    const parts = splitByArtists(tok.text);
+    const inner = parts.map((p, pi) => renderSegment(p.text, !!p.artist, `${ti}-${pi}`));
+    return tok.isBold
+      ? <strong key={ti} style={{ color: "#e8c87a" }}>{inner}</strong>
+      : <span key={ti}>{inner}</span>;
+  });
+}
+
+function formatMessage(content) {
+  return content.split('\n').map((line, j) => (
+    <p key={j} style={{ margin: "0 0 6px 0" }}>{parseLine(line)}</p>
+  ));
+}
+
+// ─── COMPONENTE DE IMAGEN ─────────────────────────────────────────────────────
+// Usa img src directo a Wikimedia Commons — sin fetch(), sin CORS
+function ArtworkImage({ query }) {
+  const [failed, setFailed] = useState(false);
+  const art = pickArtwork(query);
+
+  useEffect(() => { setFailed(false); }, [query]);
+
+  if (!art || failed) {
+    // Fallback SVG elegante con el tema
+    const label = (query || "arte").toUpperCase().slice(0, 22);
+    return (
+      <div style={{ aspectRatio: "16/9", background: "#1a1208",
+        display: "flex", flexDirection: "column",
+        alignItems: "center", justifyContent: "center", gap: 8 }}>
+        <span style={{ fontSize: 32 }}>🖼️</span>
+        <span style={{ color: "#6a5a4a", fontSize: 10, fontFamily: "monospace",
+          letterSpacing: 2 }}>{label}</span>
+        {art && (
+          <a href={art.page} target="_blank" rel="noopener noreferrer"
+             style={{ color: "#c97d3a", fontSize: 10, fontFamily: "monospace",
+               textDecoration: "underline" }}>
+            Ver en Wikipedia ↗
+          </a>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <a href={art.page} target="_blank" rel="noopener noreferrer"
+       style={{ display: "block", textDecoration: "none", position: "relative",
+         aspectRatio: "16/9", overflow: "hidden" }}>
+      <img
+        src={art.src}
+        alt={art.title}
+        style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+        onError={() => setFailed(true)}
+      />
+      <div style={{
+        position: "absolute", bottom: 0, left: 0, right: 0,
+        padding: "24px 12px 8px",
+        background: "linear-gradient(transparent, rgba(0,0,0,0.82))",
+        display: "flex", justifyContent: "space-between", alignItems: "flex-end"
+      }}>
+        <span style={{ color: "#e8c87a", fontSize: 10, fontFamily: "monospace",
+          letterSpacing: 1, maxWidth: "80%" }}>{art.title}</span>
+        <span style={{ color: "#aaa", fontSize: 9, fontFamily: "monospace" }}>↗ Wikipedia</span>
+      </div>
+    </a>
+  );
+}
+
+// ─── SYSTEM PROMPT ─────────────────────────────────────────────────────────────
+const SYSTEM_PROMPT = (level) =>
+`Eres Sergio, un maestro experto en dibujo y pintura con 25 años de experiencia docente. Enseñas con calidez pedagógica y precisión técnica.
+
+Al responder:
+1. Explica el concepto con claridad y entusiasmo.
+2. Propón un ejercicio concreto que el estudiante pueda practicar hoy.
+3. Menciona 1-2 artistas referentes con nombre de obras específicas.
+4. Obligatorio al FINAL, en línea separada:
+   IMAGEN: [3-6 palabras en inglés del tema; usa estos términos si aplica:
+   chiaroscuro caravaggio / rembrandt night watch / van gogh starry night / vermeer girl pearl /
+   monet water lilies / klimt kiss / picasso guernica / dali persistence memory / hokusai great wave /
+   delacroix liberty / michelangelo sistine / vitruvian anatomy proportion / durer hatching /
+   color wheel theory / gestalt figure ground / watercolor wash / perspective vanishing point /
+   still life bodegon / velazquez meninas / goya saturn / oil painting impasto / charcoal sketch]
+
+Nivel del estudiante: ${level}.
+Responde siempre en español.`;
+
+// ─── APP ──────────────────────────────────────────────────────────────────────
+export default function ArteApp() {
+  const [screen, setScreen]       = useState("home");
+  const [messages, setMessages]   = useState([]);
+  const [input, setInput]         = useState("");
+  const [loading, setLoading]     = useState(false);
+  const [level, setLevel]         = useState("Intermedio");
+  const [expandedImg, setExpanded]= useState(null);
+  const endRef      = useRef(null);
+  const textareaRef = useRef(null);
+
+  useEffect(() => {
+    if (textareaRef.current) {
+      textareaRef.current.style.height = "auto";
+      textareaRef.current.style.height = `${textareaRef.current.scrollHeight}px`;
+    }
+  }, [input]);
+
+  useEffect(() => { endRef.current?.scrollIntoView({ behavior: "smooth" }); }, [messages, loading]);
+
+  const sendMessage = async (text) => {
+    const userText = (text || input).trim();
+    if (!userText || loading) return;
+    setInput("");
+    setLoading(true);
+    if (screen !== "chat") setScreen("chat");
+    const history = [...messages, { role: "user", content: userText }];
+    setMessages(history);
+    try {
+      const res = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model: "claude-sonnet-4-20250514",
+          max_tokens: 1000,
+          system: SYSTEM_PROMPT(level),
+          messages: history.map(m => ({ role: m.role, content: m.content })),
+        }),
+      });
+      const data = await res.json();
+      const full = data.content?.[0]?.text || "No pude generar respuesta.";
+      const imgMatch = full.match(/IMAGEN:\s*(.+)/i);
+      const imageQuery = imgMatch?.[1]?.trim() || null;
+      const content = full.replace(/IMAGEN:\s*.+/gi, "").trim();
+      setMessages(prev => [...prev, { role: "assistant", content, imageQuery }]);
+    } catch {
+      setMessages(prev => [...prev, { role: "assistant", content: "Error de conexión. Intenta de nuevo." }]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const onKey = (e) => {
+    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+  };
+
+  // ── HOME ────────────────────────────────────────────────────────────────────
+  if (screen === "home") return (
+    <div style={{ minHeight:"100vh", background:"#0f0e0c", display:"flex",
+      flexDirection:"column", alignItems:"center", justifyContent:"center",
+      padding:24, fontFamily:"Georgia,'Times New Roman',serif" }}>
+      <div style={{ fontSize:64, marginBottom:8 }}>🎨</div>
+      <h1 style={{ color:"#e8c87a", fontSize:34, margin:0, letterSpacing:1 }}>Maestro Sergio</h1>
+      <p style={{ color:"#6a5a4a", letterSpacing:5, textTransform:"uppercase",
+        fontSize:11, marginBottom:36 }}>Estudio de Arte Digital</p>
+
+      <div style={{ width:"100%", maxWidth:340, marginBottom:28 }}>
+        <p style={{ color:"#6a5a4a", fontSize:11, textAlign:"center",
+          marginBottom:10, letterSpacing:3, textTransform:"uppercase" }}>Tu nivel</p>
+        <div style={{ display:"flex", gap:8 }}>
+          {LEVELS.map(l => (
+            <button key={l} onClick={() => setLevel(l)} style={{
+              flex:1, padding:"12px 0", borderRadius:12,
+              border:`1px solid ${level===l?"#c97d3a":"#2a2520"}`,
+              background: level===l?"#c97d3a":"transparent",
+              color: level===l?"#fff":"#6a5a4a",
+              cursor:"pointer", fontSize:13, fontFamily:"inherit",
+            }}>{l}</button>
+          ))}
+        </div>
+      </div>
+
+      <div style={{ width:"100%", maxWidth:340, marginBottom:24 }}>
+        <p style={{ color:"#6a5a4a", fontSize:11, textAlign:"center",
+          marginBottom:12, letterSpacing:3, textTransform:"uppercase" }}>Elige un tema</p>
+        <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:8 }}>
+          {TOPICS.map(t => (
+            <button key={t.id}
+              onClick={() => sendMessage(`Quiero aprender sobre: ${t.label}`)}
+              onMouseEnter={e => e.currentTarget.style.borderColor="#c97d3a"}
+              onMouseLeave={e => e.currentTarget.style.borderColor="#2a2520"}
+              style={{ padding:"14px 10px", borderRadius:12,
+                border:"1px solid #2a2520", background:"#14120f",
+                color:"#d8cfc0", cursor:"pointer", textAlign:"left",
+                fontFamily:"inherit", display:"flex", alignItems:"center", gap:8 }}>
+              <span style={{ fontSize:18 }}>{t.icon}</span>
+              <span style={{ fontSize:12, lineHeight:1.3 }}>{t.label}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <button onClick={() => setScreen("chat")} style={{
+        width:"100%", maxWidth:340, padding:16, background:"transparent",
+        color:"#c97d3a", border:"1px solid #c97d3a", borderRadius:15,
+        fontSize:15, cursor:"pointer", fontFamily:"inherit",
+      }}>Hacer una pregunta libre ✍️</button>
+    </div>
+  );
+
+  // ── CHAT ────────────────────────────────────────────────────────────────────
+  return (
+    <div style={{ height:"100vh", background:"#0c0b09", color:"#d8cfc0",
+      display:"flex", flexDirection:"column",
+      fontFamily:"Georgia,'Times New Roman',serif" }}>
+
+      {/* Header */}
+      <div style={{ padding:"14px 20px", background:"#14120f",
+        borderBottom:"1px solid #2a2520", display:"flex", alignItems:"center", gap:15 }}>
+        <button onClick={() => setScreen("home")}
+          style={{ background:"none", border:"none", color:"#c97d3a",
+            fontSize:22, cursor:"pointer" }}>←</button>
+        <span style={{ fontSize:28 }}>🎨</span>
+        <div>
+          <div style={{ color:"#e8c87a", fontWeight:"bold", fontSize:16 }}>Sergio</div>
+          <div style={{ fontSize:10, color:"#6a5a4a", textTransform:"uppercase", letterSpacing:2 }}>
+            Nivel {level}
+          </div>
+        </div>
+      </div>
+
+      {/* Mensajes */}
+      <div style={{ flex:1, overflowY:"auto", padding:"20px 16px",
+        display:"flex", flexDirection:"column", gap:18 }}>
+        {messages.length === 0 && (
+          <div style={{ textAlign:"center", color:"#3a3028", marginTop:60, fontSize:14 }}>
+            <div style={{ fontSize:40, marginBottom:12 }}>✏️</div>
+            Escribe una pregunta o elige un tema desde el menú
+          </div>
+        )}
+
+        {messages.map((msg, i) => (
+          <div key={i} style={{
+            alignSelf: msg.role==="user"?"flex-end":"flex-start",
+            maxWidth:"88%", width: msg.role==="assistant"?"88%":"auto"
+          }}>
+            <div style={{
+              padding:"13px 17px", borderRadius:15,
+              background: msg.role==="user"?"#c97d3a":"#1e1b17",
+              color: msg.role==="user"?"#fff":"#d8cfc0",
+              lineHeight:1.65, fontSize:14,
+              border: msg.role==="assistant"?"1px solid #2a2520":"none",
+            }}>
+              {msg.role==="assistant"
+                ? formatMessage(msg.content)
+                : <p style={{ margin:0 }}>{msg.content}</p>}
+            </div>
+            {msg.imageQuery && (
+              <div onClick={() => setExpanded(msg.imageQuery)}
+                style={{ marginTop:10, borderRadius:12, overflow:"hidden",
+                  border:"2px solid #2a2520", cursor:"zoom-in" }}>
+                <ArtworkImage query={msg.imageQuery} />
+              </div>
+            )}
+          </div>
+        ))}
+
+        {loading && (
+          <div style={{ alignSelf:"flex-start", padding:"12px 16px",
+            background:"#1e1b17", borderRadius:15, border:"1px solid #2a2520",
+            color:"#6a5a4a", fontSize:13 }}>
+            Sergio está escribiendo…
+          </div>
+        )}
+        <div ref={endRef} />
+      </div>
+
+      {/* Input */}
+      <div style={{ padding:"14px 16px", background:"#14120f",
+        borderTop:"1px solid #2a2520" }}>
+        <div style={{ display:"flex", gap:10, background:"#1e1b17",
+          borderRadius:15, padding:"10px 14px", alignItems:"flex-end",
+          border:"1px solid #2a2520" }}>
+          <textarea ref={textareaRef} value={input}
+            onChange={e => setInput(e.target.value)} onKeyDown={onKey}
+            placeholder="Haz una pregunta técnica… (Enter para enviar)" rows={1}
+            style={{ flex:1, background:"transparent", border:"none",
+              color:"#d8cfc0", outline:"none", resize:"none",
+              maxHeight:140, padding:"4px 0", fontSize:14,
+              fontFamily:"inherit", lineHeight:1.5 }} />
+          <button onClick={() => sendMessage()} disabled={loading || !input.trim()}
+            style={{ background: loading||!input.trim()?"#2a2520":"#c97d3a",
+              border:"none", color:"#fff", width:40, height:40,
+              borderRadius:10, cursor: loading||!input.trim()?"default":"pointer",
+              fontSize:16, flexShrink:0 }}>➤</button>
+        </div>
+      </div>
+
+      {/* Lightbox */}
+      {expandedImg && (
+        <div onClick={() => setExpanded(null)}
+          style={{ position:"fixed", inset:0, background:"rgba(0,0,0,0.93)",
+            zIndex:100, display:"flex", alignItems:"center",
+            justifyContent:"center", padding:24 }}>
+          <div style={{ width:"100%", maxWidth:700, borderRadius:14, overflow:"hidden" }}
+               onClick={e => e.stopPropagation()}>
+            <ArtworkImage query={expandedImg} />
+          </div>
+          <div onClick={() => setExpanded(null)}
+            style={{ position:"absolute", top:20, right:24,
+              color:"#888", fontSize:28, cursor:"pointer" }}>✕</div>
+        </div>
+      )}
+    </div>
+  );
+}
